@@ -1,0 +1,13 @@
+.material_button_top {
+  background-color: #3498db;
+
+  border-radius: 10px;
+
+  width: 200px;
+  height: 100px;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: sans-serif;
+}
