@@ -1,44 +1,50 @@
 use dioxus::prelude::*;
 
-use crate::components::MAX_WIDTH;
+use crate::components::{
+    HEIGHT, HIGHLIGHT, SPACING,
+    NORMAL, ROUNDER, SHARPER
+};
 
-const HIGHLIGHT:&str = "#ccff00ff";
-const NORMAL:&str = "#ecececff";
+#[component]
+pub fn GenButton(
+    content: String,
+    round_top: bool,
+    round_bottom: bool,
+    highlight:bool,
+    on_click: EventHandler<usize>,
+    index:usize
+) -> Element {
+    const FONT_SIZE:usize = 16;
+    const H_PADDING:usize = HEIGHT - FONT_SIZE;
 
-fn gen_button_style(
-    is_top:bool,
-    is_bottom:bool,
-    highlight:bool
-) -> String {
-    const ROUNDER:i32 = 25;
-    const SHARPER:i32 = 10;
-    let top_round = || -> i32 {
-        if is_top {ROUNDER} else {SHARPER}
-    };
-    let bottom_round = || -> i32 {
-        if is_bottom {ROUNDER} else {SHARPER}
-    };
-    format!(
-        "
-            background-color: {};
-            color: #000000;
-            padding: 15px 30px;
-            border: none;
-            cursor: pointer;
-            font-size: 16px;
-            width : {};
-            margin: 1px 0;
+    let background_colour = if highlight {HIGHLIGHT} else {NORMAL};
 
-            border-top-left-radius: {}px;
-            border-top-right-radius: {}px;
-            border-bottom-right-radius: {}px;
-            border-bottom-left-radius: {}px;
-        ",
-        if highlight {HIGHLIGHT} else {NORMAL},
-        MAX_WIDTH,
-        top_round(), top_round(),
-        bottom_round(), bottom_round()
-    )
+    let top_round = if round_top {ROUNDER} else {SHARPER};
+    let bottom_round = if round_bottom {ROUNDER} else {SHARPER};
+
+    rsx! {
+        button {
+            style: "
+                background-color: {background_colour};
+                color: #000000;
+                padding: {H_PADDING}px 30px;
+                border: none;
+                cursor: pointer;
+                font-size: {FONT_SIZE}px;
+                width : 100%;
+                margin: 1px 0;
+
+                border-top-left-radius: {top_round}px;
+                border-top-right-radius: {top_round}px;
+                border-bottom-right-radius: {bottom_round}px;
+                border-bottom-left-radius: {bottom_round}px;
+            ",
+            key: "{index}",
+            onclick: move |_| on_click.call(index),
+            "{content}"
+        }
+        br {}
+    }
 }
 
 #[derive(Props, PartialEq, Clone)]
@@ -52,19 +58,46 @@ pub struct OptionButtonsProps {
 pub fn OptionButtons(
     props: OptionButtonsProps
 ) -> Element {
-    rsx! {{
-        props.options.iter().enumerate().map(|(num, item)| rsx! {
-            button {
-                style: gen_button_style(
-                    num == 0,
-                    num == (props.options.len() - 1),
-                    props.highlight.contains(&num)
-                ),
-                key: "{num}",
-                onclick: move |_| props.on_click.call(num),
-                "{item}"
+    rsx! {
+        div {
+            style: "
+                margin: {SPACING}px
+            ",
+            {
+                props.options.iter().enumerate().map(|(index, content)| rsx! {
+                    GenButton {
+                        content: content,
+                        round_top: index == 0,
+                        round_bottom: index == (props.options.len() - 1),
+                        highlight: props.highlight.contains(&index),
+                        on_click: props.on_click,
+                        index: index
+                    }
+                })
             }
-            br {}
-        })
-    }}
+        }
+    }
+}
+
+#[component]
+pub fn Button(
+    content: String,
+    on_click: EventHandler<usize>,
+    highlight:bool
+) -> Element {
+    rsx! {
+        div {
+            style: "
+                margin: {SPACING}px
+            ",
+            GenButton {
+                content: content,
+                round_top: true,
+                round_bottom: true,
+                highlight: highlight,
+                on_click: on_click,
+                index: 0
+            }
+        }
+    }
 }

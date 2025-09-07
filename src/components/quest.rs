@@ -1,7 +1,7 @@
 use std::vec;
 
 use dioxus::prelude::*;
-use crate::components::{button, TextFieldSingleLine};
+use crate::components::{button, TextFieldMultiLine, TextFieldSingleLine};
 
 #[component]
 pub fn QuestionCotent(
@@ -82,7 +82,7 @@ pub fn Term(
     answers: Vec<String>,
     was_correct:Signal<Option<bool>>,
 ) -> Element {
-    let descrived = use_signal(|| String::new());
+    let mut descrived = use_signal(|| String::new());
     rsx! {
         QuestionCotent { cotent: quest }
         TextFieldSingleLine {
@@ -91,9 +91,48 @@ pub fn Term(
         button::OptionButtons {
             options: vec!["確定".to_string()],
             on_click: move |_| {
-                *was_correct.write() = Some(answers.contains(&descrived.read()))
+                *was_correct.write() = Some(answers.contains(&descrived.read()));
+                *descrived.write() = "".to_string();
             },
             highlight: vec![]
+        }
+    }
+}
+
+#[component]
+pub fn TermAll(
+    quest: String,
+    answers: Vec<String>,
+    was_correct:Signal<Option<bool>>,
+) -> Element {
+    let mut descrived = Vec::new();
+    for _ in &answers {
+        descrived.push(use_signal(|| String::new()));
+    }
+    rsx! {
+        QuestionCotent { cotent: quest }
+        TextFieldMultiLine {
+            content: descrived.clone()
+        }
+        button::Button {
+            content: "確定".to_string(),
+            on_click: move |_| {
+                let mut stu_answer:Vec<String> = Vec::new();
+                for c in &descrived {
+                    let content:String = (&c.read()).to_string();
+                    stu_answer.push(content);
+                }
+                *was_correct.write() = Some({
+                    let mut answers_sorted = answers.clone();
+                    let mut stu_answers_sorted = stu_answer.clone();
+
+                    answers_sorted.sort();
+                    stu_answers_sorted.sort();
+
+                    answers_sorted == stu_answers_sorted
+                });
+            },
+            highlight: false
         }
     }
 }

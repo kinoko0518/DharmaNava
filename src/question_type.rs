@@ -12,6 +12,7 @@ pub struct OptionalQuestion {
 pub struct TermQuestion {
     pub question: String,
     pub answer: Vec<String>,
+    pub answer_all: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq)]

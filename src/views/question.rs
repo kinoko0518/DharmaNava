@@ -8,7 +8,7 @@ use crate::MenuState;
 #[component]
 pub fn QuestionUI(
     state: Signal<MenuState>,
-    questions:Vec<Question>
+    questions:Signal<Vec<Question>>
 ) -> Element {
     let mut question_num = use_signal::<usize>(|| 0);
     let mut was_correct = use_signal::<Option<bool>>(|| None);
@@ -23,7 +23,7 @@ pub fn QuestionUI(
         }
     });
 
-    if let Some(q) = questions.get(question_num()) {
+    if let Some(q) = questions.read().get(question_num()) {
         match q {
             Question::Optional(o) => if o.select_all {
                 rsx! {
@@ -44,13 +44,24 @@ pub fn QuestionUI(
                     }
                 }
             },
-            Question::Term(t) => rsx! {
-                Term {
-                    quest: t.question.clone(),
-                    answers: t.answer.clone(),
-                    was_correct: was_correct
+            Question::Term(t) => if t.answer_all {
+                rsx! {
+                    TermAll {
+                        quest: t.question.clone(),
+                        answers: t.answer.clone(),
+                        was_correct: was_correct
+                    }
                 }
-            },
+            } else {
+                rsx! {
+                    Term {
+                        quest: t.question.clone(),
+                        answers: t.answer.clone(),
+                        was_correct: was_correct
+                    }
+                }
+            }
+            ,
             Question::Descriptive(d) => rsx! {
                 
             }
@@ -59,12 +70,12 @@ pub fn QuestionUI(
         rsx! {
             h1 {"結果"}    
             {
-                result.iter().zip(questions).enumerate().map(
+                result.iter().zip(questions.read().iter()).enumerate().map(
                     |(num, (correction, question))| {
                         let q = match question {
-                            Question::Optional(o) => o.question,
-                            Question::Term(t) => t.question,
-                            Question::Descriptive(d) => d.question
+                            Question::Optional(o) => &o.question,
+                            Question::Term(t) => &t.question,
+                            Question::Descriptive(d) => &d.question
                         };
                         let was_correct = if *correction {
                             "✅正解"
@@ -79,9 +90,27 @@ pub fn QuestionUI(
                 )
             }
             OptionButtons {
-                options: vec!["戻る".to_string()],
-                on_click: move |_| {
-                    *state.write() = MenuState::QSelect;
+                options: [
+                    "見直し",
+                    "終了",
+                ].iter().map(|f| f.to_string()).collect::<Vec<String>>(),
+                on_click: move |index| {
+                    match index {
+                        0 => {
+                            *question_num.write() = 0;
+                            let failed_questions = result.iter().zip(questions.read().clone()).filter_map(
+                                |(correction, question)| {
+                                    if !*correction { Some(question) }
+                                    else { None }
+                                }
+                            ).collect::<Vec<Question>>();
+                            *questions.write() = failed_questions;
+                        },
+                        1 => {
+                            *state.write() = MenuState::QSelect
+                        },
+                        _ => {}
+                    }
                 },
                 highlight: vec![]
             }

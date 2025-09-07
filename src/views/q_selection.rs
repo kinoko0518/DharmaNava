@@ -2,7 +2,8 @@ use std::{fs::read_dir, path::*, vec};
 
 use dioxus::prelude::*;
 
-use crate::{components::button::OptionButtons, question_type::*, MenuState};
+use crate::{components::{button::OptionButtons, Button}, question_type::{self, *}, MenuState};
+use rand::{seq::SliceRandom, rng};
 
 #[component]
 pub fn QSelection(
@@ -11,10 +12,12 @@ pub fn QSelection(
 ) -> Element {
     if let Ok(path) = std::env::current_exe() {
         let root_dir:PathBuf = if cfg!(debug_assertions) {
-            PathBuf::from("/home/kinokovs/Desktop/Questions/")
+            PathBuf::from("C:/Users/k0use1/OneDrive/デスクトップ/Questions")
         } else {
             path.parent().unwrap_or(&path).to_path_buf()
         };
+        let mut rng = rng();
+
         match read_dir(root_dir) {
             Ok(o) => {
                 let ok_files = o
@@ -25,6 +28,33 @@ pub fn QSelection(
                     .filter_map(|question| question.ok())
                     .collect::<Vec<QuestionSet>>();
                 rsx! {
+                    {if cfg!(debug_assertions) {
+                        rsx! {
+                            Button {
+                                content: "テンプレートを生成".to_string(),
+                                on_click: move |_| {
+                                    println!("{}", toml::to_string(&question_type::QuestionSet {
+                                        title: "Template".to_string(),
+                                        subject: "Template".to_string(),
+                                        author: "Author".to_string(),
+                                        questions: vec![
+                                            question_type::Question::Optional(
+                                                OptionalQuestion {
+                                                    question: "Question".to_string(),
+                                                    options: vec!["Option 1".to_string()],
+                                                    correct: vec![0],
+                                                    select_all: false
+                                                }
+                                            )
+                                        ]
+                                    }).unwrap())
+                                },
+                                highlight: false
+                            }
+                        }
+                    } else {
+                        rsx! {}
+                    }}
                     OptionButtons {
                         options: ok_files
                             .iter().map(|ok| ok.title.clone())
@@ -32,7 +62,11 @@ pub fn QSelection(
                         on_click: move |index| {
                             *selected.write() = ok_files
                                 .get(index)
-                                .and_then(|q:&QuestionSet| Some(q.questions.clone()))
+                                .and_then(|q:&QuestionSet| Some({
+                                    let mut shuffling = q.questions.clone();
+                                    shuffling.shuffle(&mut rng);
+                                    shuffling
+                                }))
                                 .unwrap_or(vec![]);
                             *state.write() = MenuState::Question;
                         },
