@@ -1,9 +1,10 @@
-use crate::views::{editor, q_selection, question};
+use crate::views::{editor, q_selection, question, setting_menu};
 use dioxus::prelude::*;
 
 mod components;
-mod views;
 mod question_type;
+mod setting;
+mod views;
 
 use question_type::*;
 
@@ -15,7 +16,7 @@ fn main() {
 enum MenuState {
     QSelect,
     Question,
-    QEditor
+    QEditor,
 }
 
 #[component]
@@ -34,6 +35,7 @@ fn App() -> Element {
                 match state_readable {
                     MenuState::QSelect => rsx! {
                         h1 {"問題選択"}
+                        setting_menu::Setting {}
                         q_selection::QSelection {
                             state: state,
                             selected: selected_question
@@ -47,7 +49,7 @@ fn App() -> Element {
                     },
                     MenuState::QEditor => rsx! {
                         editor::QEditor {
-                            
+
                         }
                     }
                 }
