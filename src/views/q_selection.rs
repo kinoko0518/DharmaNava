@@ -8,12 +8,9 @@ use crate::{
     MenuState,
 };
 use rand::{rng, seq::SliceRandom};
-const EMBEBBED: [&str; 5] = [
-    include_str!("../../assets/questions/practice.toml"),
-    include_str!("../../assets/questions/アリストテレス哲学.toml"),
-    include_str!("../../assets/questions/キリスト教 - 成り立ち.toml"),
-    include_str!("../../assets/questions/ソクラテス哲学.toml"),
-    include_str!("../../assets/questions/プラトン哲学.toml"),
+const EMBEBBED: [&str; 2] = [
+    include_str!("../../assets/questions/ここはsingapore。私はたわし。.toml"),
+    include_str!("../../assets/questions/2025前期定期歴史.toml"),
 ];
 
 #[component]

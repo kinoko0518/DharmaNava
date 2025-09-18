@@ -82,30 +82,10 @@ pub fn QuestionUI(state: Signal<MenuState>, questions: Signal<Vec<Question>>) ->
             h1 {"結果"}
             {
                 result.iter().zip(questions.read().iter()).map(
-                    |(correction, question)| {
-                        let q = match question {
-                            Question::Optional(o) => &o.question,
-                            Question::Term(t) => &t.question,
-                            Question::Descriptive(d) => &d.question
-                        };
-                        rsx! {
-                            div {
-                                style: "
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 1em;
-                                ",
-                                img {
-                                    style: "
-                                        width: 1.5em;
-                                        height: 1.5em;
-                                    ",
-                                    src: {if *correction {PASSED_ICON} else {FAILED_ICON}}
-                                },
-                                div {
-                                    p { "{q}" }
-                                }
-                            }
+                    |(correction, question)| rsx!{
+                        QuestionCorrection {
+                            correction: *correction,
+                            question: question.clone()
                         }
                     }
                 )
@@ -134,6 +114,49 @@ pub fn QuestionUI(state: Signal<MenuState>, questions: Signal<Vec<Question>>) ->
                     }
                 },
                 highlight: vec![]
+            }
+        }
+    }
+}
+
+#[component]
+fn QuestionCorrection(correction: bool, question: Question) -> Element {
+    let q = match &question {
+        Question::Optional(o) => &o.question,
+        Question::Term(t) => &t.question,
+        Question::Descriptive(d) => &d.question,
+    };
+    let answer_doesnt_exists = "無効な構造：正解が存在しません".to_string();
+    let answer = match &question {
+        Question::Optional(o) => o
+            .correct
+            .iter()
+            .filter_map(|iter| o.options.get(*iter))
+            .next(),
+        Question::Descriptive(d) => Some(&d.model_answer),
+        Question::Term(t) => t.answer.first(),
+    }
+    .unwrap_or(&answer_doesnt_exists);
+    rsx! {
+        div {
+            style: "
+                display: flex;
+                align-items: center;
+                gap: 1em;
+            ",
+            img {
+                style: "
+                    width: 1.5em;
+                    height: 1.5em;
+                ",
+                src: {if correction {PASSED_ICON} else {FAILED_ICON}}
+            },
+            div {
+                p { "{q}" }
+                {
+                    if !correction { rsx! { p {"{answer}"} } }
+                    else { rsx! {} }
+                }
             }
         }
     }
